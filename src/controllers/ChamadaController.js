@@ -4,6 +4,7 @@ const ChamadaModel = require('../models/ChamadaModel');
 class ChamadaController {
     // quem for fazer tratar erro coloca aqui
 
+    // NOTA IMPORTANTE, AS DUAS FUNÇÕES ABAIXO ACABARAM SENDO FEITAS ERRONEAMENTE POIS NÃO ERA A MINHA FUNÇÃO, ENTÃO PEÇO QUE ANALISEM SE VÃO REAPROVEITAR OU NÃO
     static async listar(req, res) {
         try {
             const { ds_categoria } = req.query;
@@ -27,7 +28,7 @@ class ChamadaController {
             }
             return res.status(200).json(ChamadaView.sucesso("Registro localizado.", chamada, 200));
         } catch (erro) {
-            return ChamadaControllerController.tratarErro(res, erro);
+            return ChamadaController.tratarErro(res, erro);
         }
     }
 
