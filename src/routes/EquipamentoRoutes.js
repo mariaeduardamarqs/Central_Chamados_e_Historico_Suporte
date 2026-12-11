@@ -1,10 +1,17 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const EquipamentoController = require("../controllers/EquipamentoController");
-const { autenticar, autorizar } = require("../middlewares/SegurancaMiddleware");
+const equipamentoController = require('../controllers/equipamentoController');
+const { autenticar } = require('../middlewares/auth'); 
 
-router.get("/cliente/equipamentos", autenticar, autorizar("cliente"), EquipamentoController.listar);
-router.get("/cliente/equipamentos", autenticar, autorizar("cliente"), EquipamentoController.buscarPorId);
+function apenasTecnico(req, res, next) {
+  if (req.usuario.perfil !== 'tecnico') {
+    return res.status(403).json({ erro: 'Acesso permitido apenas para técnicos.' });
+  }
+  next();
+}
 
+router.post('/', autenticar, apenasTecnico, equipamentoController.cadastrar);
+router.put('/:id', autenticar, apenasTecnico, equipamentoController.atualizar);
+router.patch('/:id/desativar', autenticar, apenasTecnico, equipamentoController.desativar);
 
 module.exports = router;
