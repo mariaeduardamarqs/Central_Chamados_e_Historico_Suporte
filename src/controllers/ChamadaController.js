@@ -32,6 +32,62 @@ class ChamadaController {
         }
     }
 
+    static async assumir(req, res) {
+        try {
+            const id_chamado = Number(req.params.id);
+            const id_tecnico = Number(req.body.id_tecnico);
+
+            if (!id_chamado || !id_tecnico) {
+                return res.status(400).json({ mensagem: "Informe o chamado e o tecnico" });
+            }
+
+            const resultado = await ChamadaModel.assumirChamado(id_chamado, id_tecnico);
+
+            if (resultado === "nao_encontrado") {
+                return res.status(404).json({ mensagem: "Chamado nao encontrado" });
+            }
+
+            if (resultado === "conflito") {
+                return res.status(409).json({ mensagem: "Chamado ja assumido por outro tecnico" });
+            }
+
+            return res.status(200).json({ mensagem: "Chamado assumido com sucesso" });
+        } catch (erro) {
+            return res.status(500).json({ mensagem: "Erro ao assumir chamado" });
+        }
+    }
+
+    static async alterarPrioridade(req, res) {
+        try {
+            const id_chamado = Number(req.params.id);
+            const id_tecnico = Number(req.body.id_tecnico);
+            const { st_prioridade, ds_justificativa } = req.body;
+
+            if (!id_chamado || !id_tecnico || !st_prioridade || !ds_justificativa) {
+                return res.status(400).json({ mensagem: "Preencha todos os campos obrigatorios" });
+            }
+
+            const resultado = await ChamadaModel.alterarPrioridade(
+                id_chamado,
+                id_tecnico,
+                st_prioridade,
+                ds_justificativa
+            );
+
+            if (resultado === "nao_encontrado") {
+                return res.status(404).json({ mensagem: "Chamado nao encontrado" });
+            }
+
+            if (resultado === "sem_permissao") {
+                return res.status(403).json({ mensagem: "Apenas o tecnico responsavel pode alterar a prioridade" });
+            }
+
+            return res.status(200).json({ mensagem: "Prioridade alterada com sucesso" });
+        } catch (erro) {
+            return res.status(500).json({ mensagem: "Erro ao alterar prioridade" });
+        }
+    }
+
 }
 
 module.exports = ChamadaController
