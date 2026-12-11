@@ -13,22 +13,33 @@ const pool = mysql.createPool({
 class AndamentoModel {
     static async buscarChamadaPorId(id_chamada, conexao = pool) {
         const [linhas] = await conexao.execute(
-            "SELECT * FROM tb_chamados WHERE id_chamado = ?",
+            `SELECT id_chamado, st_situacao, id_cliente, id_tecnico
+             FROM tb_chamados
+             WHERE id_chamado = ?`,
             [id_chamada]
         );
         return linhas[0];
     }
 
-    static async mudarSituacao({ id_chamada, id_usuario, situacaoAtual, novaSituacao, tp_evento, ds_registro, colunaDono }) {
+    static async mudarSituacao({
+        id_chamada,
+        id_autor,
+        st_situacao_atual,
+        st_situacao_nova,
+        tp_evento,
+        ds_registro,
+        coluna_autor
+    }) {
         const conexao = await pool.getConnection();
 
         try {
             await conexao.beginTransaction();
 
             const [resultado] = await conexao.execute(
-                `UPDATE tb_chamados SET st_situacao = ?
-                 WHERE id_chamado = ? AND st_situacao = ? AND ${colunaDono} = ?`,
-                [novaSituacao, id_chamada, situacaoAtual, id_usuario]
+                `UPDATE tb_chamados
+                 SET st_situacao = ?
+                 WHERE id_chamado = ? AND st_situacao = ? AND ${coluna_autor} = ?`,
+                [st_situacao_nova, id_chamada, st_situacao_atual, id_autor]
             );
 
             if (resultado.affectedRows === 0) {
@@ -40,7 +51,14 @@ class AndamentoModel {
                 `INSERT INTO tb_historico_chamados
                  (id_chamado, id_autor, tp_evento, st_visibilidade, ds_registro, ds_valor_anterior, ds_valor_novo)
                  VALUES (?, ?, ?, 'publico', ?, ?, ?)`,
-                [id_chamada, id_usuario, tp_evento, ds_registro, situacaoAtual, novaSituacao]
+                [
+                    id_chamada,
+                    id_autor,
+                    tp_evento,
+                    ds_registro,
+                    st_situacao_atual,
+                    st_situacao_nova
+                ]
             );
 
             await conexao.commit();
@@ -53,27 +71,27 @@ class AndamentoModel {
         }
     }
 
-    static async pedirInformacao({ id_chamada, id_tecnico, ds_mensagem }) {
+    static async pedirInformacao({ id_chamada, id_tecnico, ds_registro }) {
         return AndamentoModel.mudarSituacao({
             id_chamada,
-            id_usuario: id_tecnico,
-            situacaoAtual: "Em atendimento",
-            novaSituacao: "Aguardando cliente",
+            id_autor: id_tecnico,
+            st_situacao_atual: "Em atendimento",
+            st_situacao_nova: "Aguardando cliente",
             tp_evento: "pedido_informacao",
-            ds_registro: ds_mensagem,
-            colunaDono: "id_tecnico"
+            ds_registro,
+            coluna_autor: "id_tecnico"
         });
     }
 
-    static async responderCliente({ id_chamada, id_cliente, ds_mensagem }) {
+    static async responderInformacao({ id_chamada, id_cliente, ds_registro }) {
         return AndamentoModel.mudarSituacao({
             id_chamada,
-            id_usuario: id_cliente,
-            situacaoAtual: "Aguardando cliente",
-            novaSituacao: "Em atendimento",
+            id_autor: id_cliente,
+            st_situacao_atual: "Aguardando cliente",
+            st_situacao_nova: "Em atendimento",
             tp_evento: "resposta_informacao",
-            ds_registro: ds_mensagem,
-            colunaDono: "id_cliente"
+            ds_registro,
+            coluna_autor: "id_cliente"
         });
     }
 }
