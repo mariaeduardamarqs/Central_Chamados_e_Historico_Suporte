@@ -192,6 +192,141 @@ class EquipamentoController {
 }
 
 
+const db = require('../config/db');
+
+
+async function listar(req, res) {
+  try {
+    const [rows] = await db.query('SELECT * FROM tb_equipamentos WHERE ic_ativo = 1');
+    return res.json(rows);
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao listar equipamentos" });
+  }
+}
+
+
+async function buscarPorId(req, res) {
+  try {
+    const { id } = req.params;
+    const [rows] = await db.query('SELECT * FROM tb_equipamentos WHERE id_equipamento = ?', [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ erro: "Equipamento não encontrado" });
+    }
+    return res.json(rows[0]);
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao buscar equipamento" });
+  }
+}
+
+
+async function cadastrar(req, res) {
+  try {
+    const { cd_patrimonio, tp_equipamento, ds_equipamento, ds_localizacao, nm_fabricante, nm_modelo, nr_serie, id_cliente } = req.body;
+    const [result] = await db.query(
+      'INSERT INTO tb_equipamentos (cd_patrimonio, tp_equipamento, ds_equipamento, ds_localizacao, nm_fabricante, nm_modelo, nr_serie, id_cliente) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [cd_patrimonio, tp_equipamento, ds_equipamento, ds_localizacao, nm_fabricante, nm_modelo, nr_serie, id_cliente]
+    );
+    return res.status(201).json({ id_equipamento: result.insertId, cd_patrimonio });
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao cadastrar equipamento" });
+  }
+}
+
+
+async function atualizar(req, res) {
+  try {
+    const { id } = req.params;
+    const { ds_equipamento, ds_localizacao } = req.body;
+    await db.query('UPDATE tb_equipamentos SET ds_equipamento = ?, ds_localizacao = ? WHERE id_equipamento = ?', [ds_equipamento, ds_localizacao, id]);
+    return res.json({ mensagem: "Atualizado com sucesso" });
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao atualizar equipamento" });
+  }
+}
+
+
+async function desativar(req, res) {
+  try {
+    const { id } = req.params;
+    await db.query('UPDATE tb_equipamentos SET ic_ativo = 0 WHERE id_equipamento = ?', [id]);
+    return res.json({ mensagem: "Desativado com sucesso" });
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao desativar equipamento" });
+  }
+}
+
+
+// SUA PARTE - ITEM 15 - AGORA CERTA COM O BANCO!
+async function buscarHistorico(req, res) {
+  try {
+    const { cd_patrimonio } = req.params;
+
+
+    const [equipamentos] = await db.query(
+      'SELECT * FROM tb_equipamentos WHERE cd_patrimonio = ?',
+      [cd_patrimonio]
+    );
+
+
+    if (equipamentos.length === 0) {
+      return res.status(404).json({ erro: "Equipamento não encontrado" });
+    }
+
+
+    const equipamento = equipamentos[0];
+
+
+    // Histórico do equipamento - com nome do técnico
+    const [historico] = await db.query(
+      `SELECT 
+        h.id_historico_equipamento,
+        h.tp_acao,
+        h.ds_detalhes,
+        h.dt_criacao,
+        h.id_tecnico,
+        u.nm_usuario AS nm_tecnico
+       FROM tb_historico_equipamento h
+       LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
+       WHERE h.id_equipamento = ?
+       ORDER BY h.dt_criacao DESC`,
+      [equipamento.id_equipamento]
+    );
+
+
+    // Chamados desse equipamento também
+    const [chamados] = await db.query(
+      'SELECT * FROM tb_chamados WHERE id_equipamento = ? ORDER BY dt_criacao DESC',
+      [equipamento.id_equipamento]
+    );
+
+
+    return res.json({
+      equipamento: equipamento,
+      historico: historico,
+      chamados: chamados
+    });
+
+
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao buscar histórico do equipamento" });
+  }
+}
+
+
+module.exports = {
+  listar,
+  buscarPorId,
+  cadastrar,
+  atualizar,
+  desativar,
+  buscarHistorico
+};
 
 
 module.exports = EquipamentoController;

@@ -16,4 +16,6 @@ router.post('/', autenticar, apenasTecnico, EquipamentoController.cadastrar);
 router.put('/:id', autenticar, apenasTecnico, EquipamentoController.atualizar);
 router.patch('/:id/desativar', autenticar, apenasTecnico, EquipamentoController.desativar);
 
+
+
 module.exports = router;
