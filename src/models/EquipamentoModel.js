@@ -127,57 +127,42 @@ class EquipamentoModel{
             conexao.release();
         }
     }
-}
- mysql = require("mysql2/promise");
- pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  port: Number(process.env.DB_PORT),
-  waitForConnections: true,
-  connectionLimit: 10,
-  flags: ["FOUND_ROWS"]
-});
 
+    static async buscarHistoricoPorPatrimonio(cd_patrimonio) {
+        const [linhasEquipamento] = await pool.execute(
+        "SELECT * FROM tb_equipamentos WHERE cd_patrimonio = ?",
+        [cd_patrimonio]
+        );
 
-class EquipamentoModel {
-  static async buscarHistoricoPorPatrimonio(cd_patrimonio) {
-    const [linhasEquipamento] = await pool.execute(
-      "SELECT * FROM tb_equipamentos WHERE cd_patrimonio = ?",
-      [cd_patrimonio]
-    );
+        if (linhasEquipamento.length === 0) {
+        return null;
+        }
 
-    if (linhasEquipamento.length === 0) {
-      return null;
+        const equipamento = linhasEquipamento[0];
+
+        const [alteracoes] = await pool.execute(
+        `SELECT h.*, nm_usuario as nm_tecnico 
+        FROM tb_historico_equipamento h
+        LEFT JOIN tb_usuarios u ON u.id_usuario = h.id_tecnico
+        WHERE h.id_equipamento = ? ORDER BY h.dt_criacao ASC`,
+        [equipamento.id_equipamento]
+        );
+
+        const [chamados] = await pool.execute(
+        `SELECT c.*, u.nm_usuario as nm_tecnico 
+        FROM tb_chamados c
+        LEFT JOIN tb_usuarios u ON u.id_usuario = c.id_tecnico
+        WHERE c.id_equipamento = ? ORDER BY c.id_chamado ASC`,
+        [equipamento.id_equipamento]
+        );
+
+        return {
+        equipamento: equipamento,
+        alteracoes_cadastrais: alteracoes,
+        atendimentos_anteriores: chamados,
+        total_atendimentos: chamados.length
+        };
     }
-
-    const equipamento = linhasEquipamento[0];
-
-    const [alteracoes] = await pool.execute(
-      `SELECT h.*, nm_usuario as nm_tecnico 
-       FROM tb_historico_equipamento h
-       LEFT JOIN tb_usuarios u ON u.id_usuario = h.id_tecnico
-       WHERE h.id_equipamento = ? ORDER BY h.dt_criacao ASC`,
-      [equipamento.id_equipamento]
-    );
-
-    const [chamados] = await pool.execute(
-      `SELECT c.*, u.nm_usuario as nm_tecnico 
-       FROM tb_chamados c
-       LEFT JOIN tb_usuarios u ON u.id_usuario = c.id_tecnico
-       WHERE c.id_equipamento = ? ORDER BY c.id_chamado ASC`,
-      [equipamento.id_equipamento]
-    );
-
-    return {
-      equipamento: equipamento,
-      alteracoes_cadastrais: alteracoes,
-      atendimentos_anteriores: chamados,
-      total_atendimentos: chamados.length
-    };
-  }
 }
-
 
 module.exports = EquipamentoModel;
