@@ -1,4 +1,4 @@
-const chamadoTecnicoView = require("../view/ChamadoTecnicoView");
+const chamadoTecnicoView = require("../views/ChamadoTecnicoView");
 const ChamadoTecnicoModel = require("../models/ChamadoTecnicoModel");
 
 

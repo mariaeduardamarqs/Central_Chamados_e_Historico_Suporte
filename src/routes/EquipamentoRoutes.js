@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const equipamentoController = require('../controllers/equipamentoController');
-const { autenticar } = require('../middlewares/auth'); 
+const EquipamentoController = require('../controllers/EquipamentoController');
+const { autenticar, autorizar } = require('../middlewares/SegurancaMiddleware'); 
 
 function apenasTecnico(req, res, next) {
   if (req.usuario.perfil !== 'tecnico') {
@@ -10,8 +10,10 @@ function apenasTecnico(req, res, next) {
   next();
 }
 
-router.post('/', autenticar, apenasTecnico, equipamentoController.cadastrar);
-router.put('/:id', autenticar, apenasTecnico, equipamentoController.atualizar);
-router.patch('/:id/desativar', autenticar, apenasTecnico, equipamentoController.desativar);
+router.get("/cliente/equipamentos", autenticar, autorizar("cliente"), EquipamentoController.listar);
+router.get("/cliente/equipamentos", autenticar, autorizar("cliente"), EquipamentoController.buscarPorId);
+router.post('/', autenticar, apenasTecnico, EquipamentoController.cadastrar);
+router.put('/:id', autenticar, apenasTecnico, EquipamentoController.atualizar);
+router.patch('/:id/desativar', autenticar, apenasTecnico, EquipamentoController.desativar);
 
 module.exports = router;
