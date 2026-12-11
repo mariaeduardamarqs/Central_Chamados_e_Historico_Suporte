@@ -30,7 +30,7 @@ class AuthController {
 
             return res.status(200).json(AuthView.sucesso("Login realizado com sucesso.", {
                 token: token,
-                usuario: { id_usuario: usuario.id_usuario, nm_usuario: usuario.nm_usuario, ds_perfil: usuario.ds_perfil }
+                usuario: { id_usuario: usuario.id_usuario, nm_usuario: usuario.nm_usuario, tp_perfil: usuario.tp_perfil }
             }, 200));
         } catch (erro) {
             return AuthController.tratarErro(res, erro);
