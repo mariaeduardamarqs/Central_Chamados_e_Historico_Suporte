@@ -58,6 +58,34 @@ class ChamadaModel {
 
         return "ok";
     }
+
+    static async buscarEquipamentoPorId(conexao, idEquipamento) {
+        const sql = 'SELECT id_equipamento, id_cliente, ic_ativo FROM tb_equipamentos WHERE id_equipamento = ?';
+        const resultado = await conexao.execute(sql, [idEquipamento]);
+        const linhas = resultado[0];
+        
+        return linhas [0];
+    }
+    static async criar(conexao, dadosChamado) {
+        const sql = `INSERT INTO tb_chamados (ds_titulo, ds_descricao, st_situacao, st_prioridade, id_cliente, id_equipamento)
+        VALUES (?, ? 'aberto', 'normal', ?, ?)`;
+
+        let idEquipamento = null;
+        if (dadosChamado.idEquipamento) {
+            idEquipamento = dadosChamado.idEquipamento;
+        }
+
+        const resultado = await conexao.execute(sql, [
+            dadosChamado.titulo,
+            dadosChamado.descricao,
+            dadosChamado.idCliente,
+            idEquipamento
+        ]);
+
+        const infoInsercao = resultado [0];
+        return infoInsercao.insertId;
+    }
+
 }
 
 module.exports = ChamadaModel;
