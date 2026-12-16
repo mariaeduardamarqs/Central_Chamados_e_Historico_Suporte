@@ -34,37 +34,40 @@ class ChamadaController {
 
     static async assumir(req, res) {
         try {
-            const id_chamado = Number(req.params.id);
-            const id_tecnico = Number(req.body.id_tecnico);
+            const id_chamado = parseInt(req.params.id, 10);
+            const id_tecnico = parseInt(req.body.id_tecnico, 10);
 
-            if (!id_chamado || !id_tecnico) {
-                return res.status(400).json({ mensagem: "Informe o chamado e o tecnico" });
+            if (isNaN(id_chamado) || id_chamado <= 0 || isNaN(id_tecnico) || id_tecnico <= 0) {
+                return res.status(400).json(ChamadaView.erro("Informe um chamado e um técnico válidos.", 400));
             }
 
             const resultado = await ChamadaModel.assumirChamado(id_chamado, id_tecnico);
 
             if (resultado === "nao_encontrado") {
-                return res.status(404).json({ mensagem: "Chamado nao encontrado" });
+                return res.status(404).json(ChamadaView.erro("Chamado não encontrado.", 404));
             }
 
             if (resultado === "conflito") {
-                return res.status(409).json({ mensagem: "Chamado ja assumido por outro tecnico" });
+                return res.status(409).json(ChamadaView.erro("Chamado já assumido por outro técnico ou indisponível para atribuição.", 409));
             }
 
-            return res.status(200).json({ mensagem: "Chamado assumido com sucesso" });
+            return res.status(200).json(
+                ChamadaView.sucesso("Chamado assumido com sucesso.", { id_chamado, id_tecnico }, 200)
+            );
         } catch (erro) {
-            return res.status(500).json({ mensagem: "Erro ao assumir chamado" });
+            return ChamadaController.tratarErro(res, erro);
         }
     }
 
     static async alterarPrioridade(req, res) {
         try {
-            const id_chamado = Number(req.params.id);
-            const id_tecnico = Number(req.body.id_tecnico);
+            const id_chamado = parseInt(req.params.id, 10);
+            const id_tecnico = parseInt(req.body.id_tecnico, 10);
             const { st_prioridade, ds_justificativa } = req.body;
 
-            if (!id_chamado || !id_tecnico || !st_prioridade || !ds_justificativa) {
-                return res.status(400).json({ mensagem: "Preencha todos os campos obrigatorios" });
+            if (
+                isNaN(id_chamado) || id_chamado <= 0 || isNaN(id_tecnico) || id_tecnico <= 0 || !st_prioridade ||!ds_justificativa) {
+                return res.status(400).json(ChamadaView.erro("Preencha todos os campos obrigatórios.", 400));
             }
 
             const resultado = await ChamadaModel.alterarPrioridade(
@@ -75,19 +78,24 @@ class ChamadaController {
             );
 
             if (resultado === "nao_encontrado") {
-                return res.status(404).json({ mensagem: "Chamado nao encontrado" });
+                return res.status(404).json(ChamadaView.erro("Chamado não encontrado.", 404));
             }
 
             if (resultado === "sem_permissao") {
-                return res.status(403).json({ mensagem: "Apenas o tecnico responsavel pode alterar a prioridade" });
+                return res.status(403).json(ChamadaView.erro("Apenas o técnico responsável pode alterar a prioridade.", 403));
             }
-
-            return res.status(200).json({ mensagem: "Prioridade alterada com sucesso" });
+            
+            return res.status(200).json(
+                ChamadaView.sucesso(
+                    "Prioridade alterada com sucesso.",
+                    { id_chamado, id_tecnico, st_prioridade, ds_justificativa },
+                    200
+                )
+            );
         } catch (erro) {
-            return res.status(500).json({ mensagem: "Erro ao alterar prioridade" });
+            return ChamadaController.tratarErro(res, erro);
         }
     }
-
 }
 
-module.exports = ChamadaController
+module.exports = ChamadaController;
