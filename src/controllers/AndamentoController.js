@@ -14,10 +14,10 @@ class AndamentoController {
 
     static lerId(req) {
         const id_chamado = parseInt(req.params.id, 10);
-        if (Number.isNaN(id_chamada) || id_chamada <= 0) {
+        if (Number.isNaN(id_chamado) || id_chamado <= 0) {
             throw new ErroValidacao("Parâmetro id_chamado inválido.");
         }
-        return id_chamada;
+        return id_chamado;
     }
 
     static validarRegistro(corpo) {
@@ -44,7 +44,7 @@ class AndamentoController {
             }
 
             const alterou = await AndamentoModel.pedirInformacao({
-                id_chamada,
+                id_chamado,
                 id_tecnico: id_autor,
                 ds_registro
             });
@@ -74,7 +74,7 @@ class AndamentoController {
             }
 
             const alterou = await AndamentoModel.responderInformacao({
-                id_chamada,
+                id_chamado,
                 id_cliente: id_autor,
                 ds_registro
             });
