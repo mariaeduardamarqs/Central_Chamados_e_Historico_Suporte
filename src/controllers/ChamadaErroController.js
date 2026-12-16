@@ -4,7 +4,7 @@ const ChamadaTecnicoModel = require('../models/ChamadaTecnicoModel');
 class ChamadaController {
     // PARTE 13 - Thaila - Resolucao e encerramento
 
-     static async lerFiltros(req, res) {
+     static async lerFiltros(req,res) {
      try {
       const id_chamada = parseInt(req.params.id, 10);
       if (isNaN(id_chamada) || id_chamada <= 0) {
