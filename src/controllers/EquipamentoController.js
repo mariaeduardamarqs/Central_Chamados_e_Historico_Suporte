@@ -1,6 +1,8 @@
 const EquipamentoView = require("../views/EquipamentoView");
 const EquipamentoModel = require("../models/EquipamentoModel");
 
+const db = require('../config/db');
+
 const OBRIGATORIOS = ['patrimonio', 'tipo', 'descricao', 'localizacao'];
 const OPCIONAIS = ['fabricante', 'modelo', 'numero_serie'];
 const EDITAVEIS = ['tipo', 'descricao', 'localizacao', 'fabricante', 'modelo', 'numero_serie'];
@@ -62,136 +64,189 @@ class EquipamentoController {
         return { valor: texto };
         }
 
-        static async idValido(valor) {
-            const numero = Number(valor);
-            return Number.isInteger(numero) && numero > 0;
-        }
+    static async idValido(valor) {
+        const numero = Number(valor);
+        return Number.isInteger(numero) && numero > 0;
+    }
 
-        static async cadastrar(req, res) {
-            try {
-                const dados = {};
+    static async cadastrar(req, res) {
+        try {
+            const dados = {};
 
-                for (const campo of OBRIGATORIOS) {
-                const resultado = lerTexto(campo, req.body[campo], true);
+            for (const campo of OBRIGATORIOS) {
+            const resultado = lerTexto(campo, req.body[campo], true);
+            if (resultado.erro) {
+                return res.status(400).json({ erro: resultado.erro });
+            }
+            dados[campo] = resultado.valor;
+            }
+
+            for (const campo of OPCIONAIS) {
+                const resultado = lerTexto(campo, req.body[campo], false);
                 if (resultado.erro) {
                     return res.status(400).json({ erro: resultado.erro });
                 }
                 dados[campo] = resultado.valor;
-                }
-
-                for (const campo of OPCIONAIS) {
-                    const resultado = lerTexto(campo, req.body[campo], false);
-                    if (resultado.erro) {
-                        return res.status(400).json({ erro: resultado.erro });
-                    }
-                    dados[campo] = resultado.valor;
-                }
-
-                if (!idValido(req.body.cliente_id)) {
-                    return res.status(400).json({ erro: 'O campo cliente_id é obrigatório e deve ser um número válido.' });
-                }
-                dados.cliente_id = Number(req.body.cliente_id);
-
-                const existe = await equipamentoModel.clienteExiste(dados.cliente_id);
-                if (!existe) {
-                    return res.status(404).json({ erro: 'Cliente não encontrado.' });
-                }
-
-                const novoId = await equipamentoModel.cadastrar(dados, req.usuario.id);
-                const equipamento = await equipamentoModel.buscarPorId(novoId);
-
-                return res.status(201).json({ mensagem: 'Equipamento cadastrado com sucesso.', equipamento });
-            } catch (erro) {
-                if (erro.code === 'ER_DUP_ENTRY') {
-                    return res.status(409).json({ erro: 'Já existe um equipamento com esse patrimônio.' });
-                }
-                console.error(erro);
-                return res.status(500).json({ erro: 'Erro interno do servidor.' });
             }
+
+            if (!idValido(req.body.cliente_id)) {
+                return res.status(400).json({ erro: 'O campo cliente_id é obrigatório e deve ser um número válido.' });
+            }
+            dados.cliente_id = Number(req.body.cliente_id);
+
+            const existe = await EquipamentoModel.clienteExiste(dados.cliente_id);
+            if (!existe) {
+                return res.status(404).json({ erro: 'Cliente não encontrado.' });
+            }
+
+            const novoId = await EquipamentoModel.cadastrar(dados, req.usuario.id);
+            const equipamento = await EquipamentoModel.buscarPorId(novoId);
+
+            return res.status(201).json({ mensagem: 'Equipamento cadastrado com sucesso.', equipamento });
+        } catch (erro) {
+            if (erro.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({ erro: 'Já existe um equipamento com esse patrimônio.' });
+            }
+            console.error(erro);
+            return res.status(500).json({ erro: 'Erro interno do servidor.' });
+        }
+    }
+
+    static async atualizar(req, res) {
+        try {
+            if (!idValido(req.params.id)) {
+                return res.status(400).json({ erro: 'Identificador inválido.' });
+            }
+            const id = Number(req.params.id);
+
+            const equipamento = await EquipamentoModel.buscarPorId(id);
+            if (!equipamento) {
+                return res.status(404).json({ erro: 'Equipamento não encontrado.' });
+            }
+
+            if (!equipamento.ativo) {
+                return res.status(409).json({ erro: 'Equipamento desativado não pode ser alterado.' });
+            }
+
+            if (req.body.patrimonio !== undefined && String(req.body.patrimonio).trim() !== equipamento.patrimonio) {
+                return res.status(400).json({ erro: 'O patrimônio não pode ser alterado.' });
+            }
+            if (req.body.cliente_id !== undefined && Number(req.body.cliente_id) !== equipamento.cliente_id) {
+                return res.status(400).json({ erro: 'O cliente do equipamento não pode ser alterado.' });
+            }
+            const mudancas = [];
+            for (const campo of EDITAVEIS) {
+                if (req.body[campo] === undefined) {
+                    continue; 
+                }
+
+                const obrigatorio = OBRIGATORIOS.includes(campo);
+                const resultado = lerTexto(campo, req.body[campo], obrigatorio);
+                if (resultado.erro) {
+                    return res.status(400).json({ erro: resultado.erro });
+                }
+
+                if (resultado.valor !== equipamento[campo]) {
+                    mudancas.push({ campo: campo, anterior: equipamento[campo], novo: resultado.valor });
+                }
+            }
+
+            if (mudancas.length === 0) {
+                return res.status(200).json({ mensagem: 'Nenhuma alteração foi feita.', equipamento });
+            }
+
+            const atualizou = await EquipamentoModel.atualizar(id, mudancas, req.usuario.id);
+            if (!atualizou) {
+                return res.status(409).json({ erro: 'Equipamento desativado não pode ser alterado.' });
+            }
+
+            const equipamentoNovo = await EquipamentoModel.buscarPorId(id);
+            return res.status(200).json({ mensagem: 'Equipamento atualizado com sucesso.', equipamento: equipamentoNovo });
+        } catch (erro) {
+            console.error(erro);
+            return res.status(500).json({ erro: 'Erro interno do servidor.' });
+        }
+    }
+
+    static async desativar(req, res) {
+        try {
+            if (!idValido(req.params.id)) {
+                return res.status(400).json({ erro: 'Identificador inválido.' });
+            }
+            const id = Number(req.params.id);
+
+            const equipamento = await EquipamentoModel.buscarPorId(id);
+            if (!equipamento) {
+                return res.status(404).json({ erro: 'Equipamento não encontrado.' });
+            }
+
+            const desativou = await EquipamentoModel.desativar(id, req.usuario.id);
+            if (!desativou) {
+                return res.status(409).json({ erro: 'Equipamento já está desativado.' });
+            }
+
+            return res.status(200).json({ mensagem: 'Equipamento desativado com sucesso. O histórico foi preservado.' });
+        } catch (erro) {
+            console.error(erro);
+            return res.status(500).json({ erro: 'Erro interno do servidor.' });
+        }
+    }
+
+    static async buscarHistorico(req, res) {
+    try {
+        const { cd_patrimonio } = req.params;
+
+
+        const [equipamentos] = await db.query(
+        'SELECT * FROM tb_equipamentos WHERE cd_patrimonio = ?',
+        [cd_patrimonio]
+        );
+
+
+        if (equipamentos.length === 0) {
+        return res.status(404).json({ erro: "Equipamento não encontrado" });
         }
 
-        static async atualizar(req, res) {
-            try {
-                if (!idValido(req.params.id)) {
-                    return res.status(400).json({ erro: 'Identificador inválido.' });
-                }
-                const id = Number(req.params.id);
 
-                const equipamento = await equipamentoModel.buscarPorId(id);
-                if (!equipamento) {
-                    return res.status(404).json({ erro: 'Equipamento não encontrado.' });
-                }
+        const equipamento = equipamentos[0];
 
-                if (!equipamento.ativo) {
-                    return res.status(409).json({ erro: 'Equipamento desativado não pode ser alterado.' });
-                }
 
-                if (req.body.patrimonio !== undefined && String(req.body.patrimonio).trim() !== equipamento.patrimonio) {
-                    return res.status(400).json({ erro: 'O patrimônio não pode ser alterado.' });
-                }
-                if (req.body.cliente_id !== undefined && Number(req.body.cliente_id) !== equipamento.cliente_id) {
-                    return res.status(400).json({ erro: 'O cliente do equipamento não pode ser alterado.' });
-                }
-                const mudancas = [];
-                for (const campo of EDITAVEIS) {
-                    if (req.body[campo] === undefined) {
-                        continue; 
-                    }
+        // Histórico do equipamento - com nome do técnico
+        const [historico] = await db.query(
+        `SELECT 
+            h.id_historico_equipamento,
+            h.tp_acao,
+            h.ds_detalhes,
+            h.dt_criacao,
+            h.id_tecnico,
+            u.nm_usuario AS nm_tecnico
+        FROM tb_historico_equipamento h
+        LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
+        WHERE h.id_equipamento = ?
+        ORDER BY h.dt_criacao DESC`,
+        [equipamento.id_equipamento]
+        );
 
-                    const obrigatorio = OBRIGATORIOS.includes(campo);
-                    const resultado = lerTexto(campo, req.body[campo], obrigatorio);
-                    if (resultado.erro) {
-                        return res.status(400).json({ erro: resultado.erro });
-                    }
 
-                    if (resultado.valor !== equipamento[campo]) {
-                        mudancas.push({ campo: campo, anterior: equipamento[campo], novo: resultado.valor });
-                    }
-                }
+        // Chamados desse equipamento também
+        const [chamados] = await db.query(
+        'SELECT * FROM tb_chamados WHERE id_equipamento = ? ORDER BY dt_criacao DESC',
+        [equipamento.id_equipamento]
+        );
 
-                if (mudancas.length === 0) {
-                    return res.status(200).json({ mensagem: 'Nenhuma alteração foi feita.', equipamento });
-                }
 
-                const atualizou = await equipamentoModel.atualizar(id, mudancas, req.usuario.id);
-                if (!atualizou) {
-                    return res.status(409).json({ erro: 'Equipamento desativado não pode ser alterado.' });
-                }
+        return res.json({
+        equipamento: equipamento,
+        historico: historico,
+        chamados: chamados
+        });
 
-                const equipamentoNovo = await equipamentoModel.buscarPorId(id);
-                return res.status(200).json({ mensagem: 'Equipamento atualizado com sucesso.', equipamento: equipamentoNovo });
-            } catch (erro) {
-                console.error(erro);
-                return res.status(500).json({ erro: 'Erro interno do servidor.' });
-            }
-        }
 
-        static async desativar(req, res) {
-            try {
-                if (!idValido(req.params.id)) {
-                    return res.status(400).json({ erro: 'Identificador inválido.' });
-                }
-                const id = Number(req.params.id);
-
-                const equipamento = await equipamentoModel.buscarPorId(id);
-                if (!equipamento) {
-                    return res.status(404).json({ erro: 'Equipamento não encontrado.' });
-                }
-
-                const desativou = await equipamentoModel.desativar(id, req.usuario.id);
-                if (!desativou) {
-                    return res.status(409).json({ erro: 'Equipamento já está desativado.' });
-                }
-
-                return res.status(200).json({ mensagem: 'Equipamento desativado com sucesso. O histórico foi preservado.' });
-            } catch (erro) {
-                console.error(erro);
-                return res.status(500).json({ erro: 'Erro interno do servidor.' });
-            }
-        }
+    } catch (erro) {
+        console.log("ERRO DE VERDADE:", erro);
+        return res.status(500).json({ erro: "Erro ao buscar histórico do equipamento" });
+    }
+    }
 }
-
-
-
 
 module.exports = EquipamentoController;
