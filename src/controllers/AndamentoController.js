@@ -88,7 +88,7 @@ class AndamentoController {
                 st_situacao: "Em atendimento"
             });
         } catch (erro) {
-            return AndamentoController.tratarErro(res, erro);
+            return AndamentoController.tratarErro(res,erro);
         }
     }
 }
