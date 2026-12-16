@@ -12,14 +12,14 @@ class EventoController {
             if (tp_perfil !== "cliente" && tp_perfil !== "tecnico") {
                 return res.status(403).json(ChamadaView.erro("Perfil sem permissão", 403));
             }
-            const id_chamado = parseInt(req.params.id, 10);
-            if (isNaN(id_chamado) || id_chamado <= 0) {
+            const id_chamado = Number(req.params.id);
+            if (!Number.isInteger(id_chamado) || id_chamado <= 0) {
                 return res.status(400).json(ChamadaView.erro("ID do chamado inválido", 400));
             }
             const chamado = await EventoModel.buscarChamado(id_chamado);
             const ehCliente = tp_perfil === "cliente";
 
-            if (!chamado || (ehCliente && chamado.id_cliente !== id_usuario)) {
+           if (!chamado || (ehCliente && chamado.id_cliente !== Number(id_usuario))) {
                 return res.status(404).json(ChamadaView.erro(`Registro ${id_chamado} não encontrado`, 404));
             }
             const eventos = await EventoModel.listarPorChamado(id_chamado, ehCliente);
