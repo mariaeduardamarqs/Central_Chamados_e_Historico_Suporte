@@ -15,14 +15,14 @@ class ChamadoTecnicoController {
 
    
     static lerFiltros(query) {
-        const pagina = query.pagina !== undefined ? parseInt(query.pagina, 10) : 1;
-        const porPagina = query.porPagina !== undefined ? parseInt(query.porPagina, 10) : 10;
+        const pagina = query.pagina !== undefined ? Number(query.pagina) : 1;
+        const porPagina = query.porPagina !== undefined ? Number(query.porPagina) : 10;
         const { situacao, prioridade } = query;
 
-        if (isNaN(pagina) || pagina < 1) {
+        if (!Number.isInteger(pagina) || pagina < 1) {
             return { erro: "Parametro pagina invalido na url" };
         }
-        if (isNaN(porPagina) || porPagina < 1 || porPagina > 50) {
+        if (!Number.isInteger(porPagina) || porPagina < 1 || porPagina > 50) {
             return { erro: "Parametro porPagina invalido (use de 1 a 50)" };
         }
         if (situacao && !SITUACOES.includes(situacao)) {
@@ -35,18 +35,17 @@ class ChamadoTecnicoController {
         return { pagina, porPagina, situacao, prioridade };
     }
 
-    static async Listagem(res, filtros, mensagem) {
-
-        const todos = await ChamadoTecnicoModel.listar(filtros);
-        const total = todos.length;
-        const dados =
-         {
-            pagina: filtros.pagina,
-            porPagina: filtros.porPagina, total,
-           
-        };
-        return res.status(200).json(chamadoTecnicoView.sucesso(mensagem, dados, 200));
-    }
+   static async Listagem(res, filtros, mensagem) {
+    const todos = await ChamadoTecnicoModel.listagemTecnica(filtros);
+    const inicio = (filtros.pagina - 1) * filtros.porPagina;
+    const dados = {
+        pagina: filtros.pagina,
+        porPagina: filtros.porPagina,
+        total: todos.length,
+        itens: todos.slice(inicio, inicio + filtros.porPagina)
+    };
+    return res.status(200).json(chamadoTecnicoView.sucesso(mensagem, dados, 200));
+}
 
     // GET /api/tecnico/chamados
     static async listarFila(req, res) {
@@ -79,8 +78,8 @@ class ChamadoTecnicoController {
     // GET /api/tecnico/chamados/:id
     static async buscarDetalhes(req, res) {
         try {
-            const id_chamado = parseInt(req.params.id, 10);
-            if (isNaN(id_chamado) || id_chamado <= 0) {
+            const id_chamado = Number(req.params.id, 10);
+            if (!Number.isInteger(id_chamado) || id_chamado <= 0) {
                 return res.status(400).json(chamadoTecnicoView.erro("Parametro id_chamado invalido na url", 400));
             }
 
