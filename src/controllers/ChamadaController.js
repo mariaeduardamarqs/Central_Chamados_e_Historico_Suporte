@@ -1,5 +1,6 @@
 const ChamadaView = require('../views/ChamadaView');
 const ChamadaModel = require('../models/ChamadaModel');
+const EventoController = require('./EventoController');
 
 class ChamadaController {
     // quem for fazer tratar erro coloca aqui
