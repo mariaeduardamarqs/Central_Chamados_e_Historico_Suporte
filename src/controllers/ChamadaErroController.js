@@ -1,5 +1,5 @@
-const ChamadaTecnicoView = require('../views/ChamadaTecnicoView');
-const ChamadaTecnicoModel = require('../models/ChamadaTecnicoModel');
+const ChamadaTecnicoView = require('../views/ChamadoTecnicoView');
+const ChamadaTecnicoModel = require('../models/ChamadoTecnicoModel');
 
 class ChamadaController {
     // PARTE 13 - Thaila - Resolucao e encerramento
