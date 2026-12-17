@@ -1,5 +1,4 @@
-// TODO: ajustar para a conexão real quando o 02 entregar
-const db = require("../config/db");
+const db = require("../config/db"); 
 
 const COLUNAS_LISTA = `
     c.id_chamado, c.ds_titulo, c.st_situacao, c.st_prioridade,
