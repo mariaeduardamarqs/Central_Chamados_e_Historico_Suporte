@@ -1,8 +1,11 @@
 const ChamadaView = require('.../views/ChamadaView');
 const EventoModel = require('.../models/EventoModel');
-const ChamadaController = require('.../ChamadaController');
 
 class EventoController {
+     static tratarErro(res, erro) {
+        console.error(erro);
+        return res.status(500).json(ChamadaView.erro("Erro interno do servidor.", 500));
+    }
     static async listar(req, res) {
         try {
             if (!req.usuario) {

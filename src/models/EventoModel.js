@@ -5,16 +5,16 @@ const pool = mysql.createPool({
 }); 
 
 const VISIBILIDADE = {
-    CHAMADO_ABERTO: "PUBLICO",
-    CHAMADO_ASSUMIDO: "PUBLICO",
-    PRIORIDADE_ALTERADA: "PUBLICO",
-    MENSAGEM_PUBLICA: "PUBLICO",
-    PROCEDIMENTO_INTERNO: "INTERNO",
-    INFORMACAO_SOLICITADA: "PUBLICO",
-    INFORMACAO_RESPONDIDA: "PUBLICO",
-    CHAMADO_RESOLVIDO: "PUBLICO",
-    CHAMADO_REABERTO: "PUBLICO",
-    CHAMADO_ENCERRADO: "PUBLICO"
+    abertura: "publico",
+    atribuicao: "publico",
+    mudanca_prioridade: "publico",
+    mensagem_publica: "publico",
+    procedimento_interno: "interno",
+    pedido_informacao: "publico",
+    resposta_informacao: "publico",
+    resolucao: "publico",
+    reabertura: "publico",
+    encerramento: "publico"
 };
 
 class EventoModel {
