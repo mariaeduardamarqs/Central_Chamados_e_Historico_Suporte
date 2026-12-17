@@ -261,7 +261,7 @@ async function desativar(req, res) {
 }
 
 
-// SUA PARTE - ITEM 15 - AGORA CERTA COM O BANCO!
+//  ITEM 15 - AGORA CERTA COM O BANCO!
 async function buscarHistorico(req, res) {
   try {
     const { cd_patrimonio } = req.params;
@@ -281,7 +281,7 @@ async function buscarHistorico(req, res) {
     const equipamento = equipamentos[0];
 
 
-    // Histórico do equipamento - com nome do técnico
+    // Histórico do equipamento 
     const [historico] = await db.query(
       `SELECT 
         h.id_historico_equipamento,
@@ -290,7 +290,7 @@ async function buscarHistorico(req, res) {
         h.dt_criacao,
         h.id_tecnico,
         u.nm_usuario AS nm_tecnico
-       FROM tb_historico_equipamento h
+       FROM tb_historico_equipamentos h
        LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
        WHERE h.id_equipamento = ?
        ORDER BY h.dt_criacao DESC`,
@@ -328,5 +328,3 @@ module.exports = {
   buscarHistorico
 };
 
-
-module.exports = EquipamentoController;

@@ -155,8 +155,8 @@ class EquipamentoModel {
     const equipamento = linhasEquipamento[0];
 
     const [alteracoes] = await pool.execute(
-      `SELECT h.*, nm_usuario as nm_tecnico 
-       FROM tb_historico_equipamento h
+      `SELECT h.*, u.nm_usuario as nm_tecnico 
+       FROM tb_historico_equipamentos h
        LEFT JOIN tb_usuarios u ON u.id_usuario = h.id_tecnico
        WHERE h.id_equipamento = ? ORDER BY h.dt_criacao ASC`,
       [equipamento.id_equipamento]

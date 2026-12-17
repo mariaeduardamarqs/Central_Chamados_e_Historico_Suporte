@@ -16,6 +16,6 @@ router.post('/', autenticar, apenasTecnico, EquipamentoController.cadastrar);
 router.put('/:id', autenticar, apenasTecnico, EquipamentoController.atualizar);
 router.patch('/:id/desativar', autenticar, apenasTecnico, EquipamentoController.desativar);
 
-
+router.get('/patrimonio/:cd_patrimonio/historico', autenticar, autorizar("tecnico"), EquipamentoController.buscarHistoricoPorPatrimonio);
 
 module.exports = router;
