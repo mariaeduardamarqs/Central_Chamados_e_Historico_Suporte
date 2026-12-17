@@ -23,4 +23,3 @@ class ChamadaModel {
 }
 
 module.exports = ChamadaModel
-//teste
