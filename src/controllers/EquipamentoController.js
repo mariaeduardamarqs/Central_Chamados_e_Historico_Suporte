@@ -74,7 +74,7 @@ class EquipamentoController {
             const dados = {};
 
             for (const campo of OBRIGATORIOS) {
-            const resultado = lerTexto(campo, req.body[campo], true);
+            const resultado = await EquipamentoController.lerTexto(campo, req.body[campo], true);
             if (resultado.erro) {
                 return res.status(400).json({ erro: resultado.erro });
             }
@@ -89,7 +89,7 @@ class EquipamentoController {
                 dados[campo] = resultado.valor;
             }
 
-            if (!idValido(req.body.cliente_id)) {
+            if (!await EquipamentoController.idValido(req.body.cliente_id)) {
                 return res.status(400).json({ erro: 'O campo cliente_id é obrigatório e deve ser um número válido.' });
             }
             dados.cliente_id = Number(req.body.cliente_id);
