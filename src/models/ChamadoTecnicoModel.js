@@ -1,6 +1,13 @@
 const mysql = require('mysql2/promise');
+
 const pool = mysql.createPool({
-    host: process.env.DB_HOST, user: process.env.DB_USER, password: process.env.DB_PASSWORD, database: process.env.DB_NAME, port: Number(process.env.DB_PORT), waitForConnections: true, connectionLimit: 10
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    port: Number(process.env.DB_PORT),
+    waitForConnections: true,
+    connectionLimit: 10
 });
 
 class ChamadoTecnicoModel {
@@ -46,7 +53,6 @@ class ChamadoTecnicoModel {
         return linhas[0];
     }
 
-
     static async listarHistorico(id_chamado) {
         const [linhas] = await pool.execute(
             `SELECT h.id_historico_chamado, h.tp_evento, h.st_visibilidade, h.ds_registro,
@@ -59,6 +65,69 @@ class ChamadoTecnicoModel {
             [id_chamado]
         );
         return linhas;
+    }
+
+    // usado pela parte 13
+    static async buscarPorId(id_chamado) {
+        return ChamadoTecnicoModel.buscarDetalhes(id_chamado);
+    }
+
+    // usado pela parte 13: resolver, confirmar e reabrir
+    static async atualizarSituacao(id_chamado, situacao, solucao, justificativa, idAutor) {
+        const EVENTOS = {
+            "Resolvido": "resolucao",
+            "Encerrado": "encerramento",
+            "Em atendimento": "reabertura"
+        };
+
+        if (!EVENTOS[situacao]) {
+            throw new Error(`Situação inválida para transição: ${situacao}`);
+        }
+
+        const conexao = await pool.getConnection();
+        try {
+            await conexao.beginTransaction();
+
+            const [linhas] = await conexao.execute(
+                "SELECT st_situacao FROM tb_chamados WHERE id_chamado = ? FOR UPDATE",
+                [id_chamado]
+            );
+            const anterior = linhas[0]?.st_situacao;
+
+            const esperada = situacao === "Resolvido" ? "Em atendimento" : "Resolvido";
+            if (!linhas.length || anterior !== esperada) {
+                await conexao.rollback();
+                return false;
+            }
+
+            await conexao.execute(
+                "UPDATE tb_chamados SET st_situacao = ? WHERE id_chamado = ?",
+                [situacao, id_chamado]
+            );
+
+            await conexao.execute(
+                `INSERT INTO tb_historico_chamados
+                    (id_chamado, id_autor, tp_evento, st_visibilidade, ds_registro,
+                     ds_valor_anterior, ds_valor_novo)
+                 VALUES (?, ?, ?, 'publico', ?, ?, ?)`,
+                [
+                    id_chamado,
+                    idAutor,
+                    EVENTOS[situacao],
+                    solucao || justificativa || "Solução confirmada pelo cliente",
+                    anterior,
+                    situacao
+                ]
+            );
+
+            await conexao.commit();
+            return true;
+        } catch (erro) {
+            await conexao.rollback().catch(() => {});
+            throw erro;
+        } finally {
+            conexao.release();
+        }
     }
 }
 
