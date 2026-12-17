@@ -1,11 +1,11 @@
 USE central_chamados_db;
 
 -- Senha em texto plano para todos os usuários fictícios: "secret"
-INSERT INTO tb_usuarios (id_usuario, nm_usuario, ds_email, ds_senha_hash, tp_perfil) VALUES
-  (1, 'Ana Clara Silva', 'ana.silva@institutohorizonte.edu.br', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'cliente'),
-  (2, 'Lucas Pereira', 'lucas.pereira@institutohorizonte.edu.br', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'cliente'),
-  (3, 'Carlos Eduardo Santos', 'carlos.tecnico@institutohorizonte.edu.br', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'tecnico'),
-  (4, 'Mariana Costa', 'mariana.tecnica@institutohorizonte.edu.br', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'tecnico');
+INSERT INTO tb_usuarios (id_usuario, nm_usuario, ds_email, ds_senha, tp_perfil) VALUES
+  (1, 'Ana Clara Silva', 'ana.silva@institutohorizonte.edu.br', 'secret', 'cliente'),
+  (2, 'Lucas Pereira', 'lucas.pereira@institutohorizonte.edu.br', 'secret', 'cliente'),
+  (3, 'Carlos Eduardo Santos', 'carlos.tecnico@institutohorizonte.edu.br', 'secret', 'tecnico'),
+  (4, 'Mariana Costa', 'mariana.tecnica@institutohorizonte.edu.br', 'secret', 'tecnico');
 
 -- Equipamentos de tipos diferentes vinculados aos clientes
 INSERT INTO tb_equipamentos (id_equipamento, cd_patrimonio, tp_equipamento, ds_equipamento, ds_localizacao, nm_fabricante, nm_modelo, nr_serie, id_cliente, ic_ativo) VALUES
