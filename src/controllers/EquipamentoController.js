@@ -195,7 +195,7 @@ class EquipamentoController {
 const db = require('../config/db');
 
 
-async function listar(req, res) {
+ async function listar(req, res) {
   try {
     const [rows] = await db.query('SELECT * FROM tb_equipamentos WHERE ic_ativo = 1');
     return res.json(rows);
