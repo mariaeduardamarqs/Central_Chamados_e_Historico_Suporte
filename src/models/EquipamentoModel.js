@@ -119,7 +119,32 @@ class EquipamentoModel {
             return null;
         }
 
-        const equipamento = equipamentos[0];
+    const equipamento = linhasEquipamento[0];
+
+    const [alteracoes] = await pool.execute(
+      `SELECT h.*, u.nm_usuario as nm_tecnico 
+       FROM tb_historico_equipamentos h
+       LEFT JOIN tb_usuarios u ON u.id_usuario = h.id_tecnico
+       WHERE h.id_equipamento = ? ORDER BY h.dt_criacao ASC`,
+      [equipamento.id_equipamento]
+    );
+
+    const [chamados] = await pool.execute(
+      `SELECT c.*, u.nm_usuario as nm_tecnico 
+       FROM tb_chamados c
+       LEFT JOIN tb_usuarios u ON u.id_usuario = c.id_tecnico
+       WHERE c.id_equipamento = ? ORDER BY c.id_chamado ASC`,
+      [equipamento.id_equipamento]
+    );
+
+    return {
+      equipamento: equipamento,
+      alteracoes_cadastrais: alteracoes,
+      atendimentos_anteriores: chamados,
+      total_atendimentos: chamados.length
+    };
+  }
+}
 
         const [alteracoes] = await db.execute(
             `SELECT h.*, u.nm_usuario AS nm_tecnico FROM tb_historico_equipamentos h LEFT JOIN tb_usuarios u ON u.id_usuario = h.id_tecnico WHERE h.id_equipamento = ? ORDER BY h.dt_criacao ASC`,

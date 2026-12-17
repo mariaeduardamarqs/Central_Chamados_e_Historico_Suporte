@@ -151,9 +151,15 @@ class EquipamentoController {
                 }
             }
 
-            if (mudancas.length === 0) {
-                return res.status(200).json({ mensagem: 'Nenhuma alteração foi feita.', equipamento });
-            }
+ async function listar(req, res) {
+  try {
+    const [rows] = await db.query('SELECT * FROM tb_equipamentos WHERE ic_ativo = 1');
+    return res.json(rows);
+  } catch (erro) {
+    console.log("ERRO DE VERDADE:", erro);
+    return res.status(500).json({ erro: "Erro ao listar equipamentos" });
+  }
+}
 
             const atualizou = await EquipamentoModel.atualizar(id, mudancas, req.usuario.id);
             if (!atualizou) {
@@ -192,9 +198,10 @@ class EquipamentoController {
         }
     }
 
-    static async buscarHistorico(req, res) {
-    try {
-        const { cd_patrimonio } = req.params;
+//  ITEM 15 - AGORA CERTA COM O BANCO!
+async function buscarHistorico(req, res) {
+  try {
+    const { cd_patrimonio } = req.params;
 
 
         const [equipamentos] = await db.query(
@@ -211,21 +218,21 @@ class EquipamentoController {
         const equipamento = equipamentos[0];
 
 
-        // Histórico do equipamento - com nome do técnico
-        const [historico] = await db.query(
-        `SELECT 
-            h.id_historico_equipamento,
-            h.tp_acao,
-            h.ds_detalhes,
-            h.dt_criacao,
-            h.id_tecnico,
-            u.nm_usuario AS nm_tecnico
-        FROM tb_historico_equipamento h
-        LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
-        WHERE h.id_equipamento = ?
-        ORDER BY h.dt_criacao DESC`,
-        [equipamento.id_equipamento]
-        );
+    // Histórico do equipamento 
+    const [historico] = await db.query(
+      `SELECT 
+        h.id_historico_equipamento,
+        h.tp_acao,
+        h.ds_detalhes,
+        h.dt_criacao,
+        h.id_tecnico,
+        u.nm_usuario AS nm_tecnico
+       FROM tb_historico_equipamentos h
+       LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
+       WHERE h.id_equipamento = ?
+       ORDER BY h.dt_criacao DESC`,
+      [equipamento.id_equipamento]
+    );
 
 
         // Chamados desse equipamento também
@@ -249,4 +256,13 @@ class EquipamentoController {
     }
 }
 
-module.exports = EquipamentoController;
+
+module.exports = {
+  listar,
+  buscarPorId,
+  cadastrar,
+  atualizar,
+  desativar,
+  buscarHistorico
+};
+
