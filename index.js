@@ -2,7 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const path = require("path");
 
-const { validarHeadersJson } = require("./src/middlewares/segurancaMiddleware");
+const { validarHeadersJson } = require("./src/middlewares/SegurancaMiddleware");
 const AndamentoRoutes = require("./src/routes/AndamentoRoutes");
 const ChamadaRoutes = require("./src/routes/ChamadaRoutes");
 const ChamadoTecnicoRoutes = require("./src/routes/ChamadoTecnicoRoutes");

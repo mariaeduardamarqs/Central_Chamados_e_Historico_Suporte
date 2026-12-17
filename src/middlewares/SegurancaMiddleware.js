@@ -18,6 +18,27 @@ const criarSessao = (usuario) => {
     return token;
 };
 
+// A API só conversa em JSON se chegou corpo em POST, PUT, PATCH ou DELETE
+// com outro Content-Type, responde 415 antes de chegar nos controllers.
+const validarHeadersJson = (req, res, next) => {
+    const metodosComCorpo = ["POST", "PUT", "PATCH", "DELETE"];
+    if(!metodosComCorpo.includes(req.method)){
+        return next();
+    }
+
+    // Requisição sem corpo / sem Content-Type
+
+    const temCorpo = Number(req.headers["content-length"]) > 0 || req.headers["transfer-encoding"];
+    if (!temCorpo){
+        return next();
+    }
+
+    if(!req.is("application/json")){
+        return res.status(415).json(AuthView.erro("Content-Type deve ser application/json.", 415));
+    }
+    next();
+};
+
 // Quem é você? Confere o token e preenche req.usuario = { id_usuario, tp_perfil }
 const autenticar = (req, res, next) => {
     const authHeader = req.headers["authorization"] || "";
@@ -46,4 +67,4 @@ const autorizar = (...perfisPermitidos) => (req, res, next) => {
     next();
 };
 
-module.exports = { criarSessao, autenticar, autorizar };
+module.exports = { criarSessao, autenticar, autorizar, validarHeadersJson };
