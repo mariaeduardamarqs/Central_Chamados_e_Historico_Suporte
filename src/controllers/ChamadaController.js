@@ -32,7 +32,7 @@ class ChamadaController {
         }
     }
 
-    static async assumir(req, res) {
+static async assumir(req, res) {
         try {
             const id_chamado = parseInt(req.params.id, 10);
             const id_tecnico = parseInt(req.body.id_tecnico, 10);
@@ -48,7 +48,9 @@ class ChamadaController {
             }
 
             if (resultado === "conflito") {
-                return res.status(409).json(ChamadaView.erro("Chamado já assumido por outro técnico ou indisponível para atribuição.", 409));
+                return res.status(409).json(
+                    ChamadaView.erro("Chamado já assumido por outro técnico ou indisponível para atribuição.", 409)
+                );
             }
 
             return res.status(200).json(
@@ -65,10 +67,8 @@ class ChamadaController {
             const id_tecnico = parseInt(req.body.id_tecnico, 10);
             const { st_prioridade, ds_justificativa } = req.body;
 
-            if (
-                isNaN(id_chamado) || id_chamado <= 0 || isNaN(id_tecnico) || id_tecnico <= 0 || !st_prioridade ||!ds_justificativa) {
-                return res.status(400).json(ChamadaView.erro("Preencha todos os campos obrigatórios.", 400));
-            }
+            if (isNaN(id_chamado) || id_chamado <= 0 || isNaN(id_tecnico) || id_tecnico <= 0 ||!st_prioridade || !ds_justificativa
+            ) { return res.status(400).json(ChamadaView.erro("Preencha todos os campos obrigatórios.", 400)); }
 
             const resultado = await ChamadaModel.alterarPrioridade(
                 id_chamado,
@@ -82,20 +82,17 @@ class ChamadaController {
             }
 
             if (resultado === "sem_permissao") {
-                return res.status(403).json(ChamadaView.erro("Apenas o técnico responsável pode alterar a prioridade.", 403));
+                return res.status(403).json(
+                    ChamadaView.erro("Apenas o técnico responsável pode alterar a prioridade.", 403)
+                );
             }
-            
+
             return res.status(200).json(
-                ChamadaView.sucesso(
-                    "Prioridade alterada com sucesso.",
-                    { id_chamado, id_tecnico, st_prioridade, ds_justificativa },
-                    200
-                )
-            );
+                ChamadaView.sucesso("Prioridade alterada com sucesso.",{ id_chamado, id_tecnico, st_prioridade, ds_justificativa }, 200 ));
         } catch (erro) {
             return ChamadaController.tratarErro(res, erro);
         }
-    }
+    }  
 }
 
 module.exports = ChamadaController;
