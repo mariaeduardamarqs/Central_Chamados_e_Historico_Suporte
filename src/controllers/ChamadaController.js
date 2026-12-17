@@ -4,7 +4,7 @@ const ChamadaModel = require('../models/ChamadaModel');
 class ChamadaController {
     // quem for fazer tratar erro coloca aqui
 
-    // NOTA IMPORTANTE, AS DUAS FUNÇÕES ABAIXO ACABARAM SENDO FEITAS ERRONEAMENTE POIS NÃO ERA A MINHA FUNÇÃO, ENTÃO PEÇO QUE ANALISEM SE VÃO REAPROVEITAR OU NÃO
+    // NOTA IMPORTANTE, AS DUAS FUNÇÕES ABAIXO ACABARAM SENDO FEITAS ERRONEAMENTE POIS NÃO ERA A MINHA FUNÇÃO, ENTÃO PEÇO QUE
     static async listar(req, res) {
         try {
             const { ds_categoria } = req.query;
