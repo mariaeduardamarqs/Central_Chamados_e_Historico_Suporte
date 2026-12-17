@@ -1,7 +1,7 @@
 // ana que fez, qualquer duvida chama!!
 
 const express = require("express");
-const AuthController = require("../controllers/ChamadaController");
+const AuthController = require("../controllers/AuthController");
 const { autenticar } = require("../middlewares/SegurancaMiddleware");
 
 const router = express.Router();
