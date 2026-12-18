@@ -1,8 +1,6 @@
 const EquipamentoView = require("../views/EquipamentoView");
 const EquipamentoModel = require("../models/EquipamentoModel");
 
-const db = require('../config/db');
-
 const OBRIGATORIOS = ['patrimonio', 'tipo', 'descricao', 'localizacao'];
 const OPCIONAIS = ['fabricante', 'modelo', 'numero_serie'];
 const EDITAVEIS = ['tipo', 'descricao', 'localizacao', 'fabricante', 'modelo', 'numero_serie'];
@@ -62,7 +60,7 @@ class EquipamentoController {
         }
 
         return { valor: texto };
-        }
+    }
 
     static async idValido(valor) {
         const numero = Number(valor);
@@ -74,7 +72,7 @@ class EquipamentoController {
             const dados = {};
 
             for (const campo of OBRIGATORIOS) {
-            const resultado = await EquipamentoController.lerTexto(campo, req.body[campo], true);
+            const resultado = lerTexto(campo, req.body[campo], true);
             if (resultado.erro) {
                 return res.status(400).json({ erro: resultado.erro });
             }
@@ -89,7 +87,7 @@ class EquipamentoController {
                 dados[campo] = resultado.valor;
             }
 
-            if (!await EquipamentoController.idValido(req.body.cliente_id)) {
+            if (!idValido(req.body.cliente_id)) {
                 return res.status(400).json({ erro: 'O campo cliente_id é obrigatório e deve ser um número válido.' });
             }
             dados.cliente_id = Number(req.body.cliente_id);
@@ -102,7 +100,7 @@ class EquipamentoController {
             const novoId = await EquipamentoModel.cadastrar(dados, req.usuario.id);
             const equipamento = await EquipamentoModel.buscarPorId(novoId);
 
-            return res.status(201).json({ mensagem: 'Equipamento cadastrado com sucesso.', equipamento });
+            return res.status(201).json({ mensagem: 'Equipamento cadastrado com sucesso.', equipamento});
         } catch (erro) {
             if (erro.code === 'ER_DUP_ENTRY') {
                 return res.status(409).json({ erro: 'Já existe um equipamento com esse patrimônio.' });
@@ -151,15 +149,9 @@ class EquipamentoController {
                 }
             }
 
- async function listar(req, res) {
-  try {
-    const [rows] = await db.query('SELECT * FROM tb_equipamentos WHERE ic_ativo = 1');
-    return res.json(rows);
-  } catch (erro) {
-    console.log("ERRO DE VERDADE:", erro);
-    return res.status(500).json({ erro: "Erro ao listar equipamentos" });
-  }
-}
+            if (mudancas.length === 0) {
+                return res.status(200).json({ mensagem: 'Nenhuma alteração foi feita.', equipamento });
+            }
 
             const atualizou = await EquipamentoModel.atualizar(id, mudancas, req.usuario.id);
             if (!atualizou) {
@@ -198,71 +190,50 @@ class EquipamentoController {
         }
     }
 
-//  ITEM 15 - AGORA CERTA COM O BANCO!
-async function buscarHistorico(req, res) {
-  try {
-    const { cd_patrimonio } = req.params;
+    static async buscarHistorico(req, res) {
+        try {
+            const { cd_patrimonio } = req.params;
+            const [equipamentos] = await db.query('SELECT * FROM tb_equipamentos WHERE cd_patrimonio = ?', [cd_patrimonio]);
+            if (equipamentos.length === 0) {
+                return res.status(404).json({ erro: "Equipamento não encontrado" });
+            }
+            const equipamento = equipamentos[0];
+
+            // Histórico do equipamento 
+            const [historico] = await db.query(
+            `SELECT 
+                h.id_historico_equipamento,
+                h.tp_acao,
+                h.ds_detalhes,
+                h.dt_criacao,
+                h.id_tecnico,
+                u.nm_usuario AS nm_tecnico
+            FROM tb_historico_equipamentos h
+            LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
+            WHERE h.id_equipamento = ?
+            ORDER BY h.dt_criacao DESC`,
+            [equipamento.id_equipamento]
+            );
 
 
-        const [equipamentos] = await db.query(
-        'SELECT * FROM tb_equipamentos WHERE cd_patrimonio = ?',
-        [cd_patrimonio]
-        );
+            // Chamados desse equipamento também
+            const [chamados] = await db.query(
+            'SELECT * FROM tb_chamados WHERE id_equipamento = ? ORDER BY dt_criacao DESC',
+            [equipamento.id_equipamento]
+            );
 
 
-        if (equipamentos.length === 0) {
-        return res.status(404).json({ erro: "Equipamento não encontrado" });
+            return res.json({
+            equipamento: equipamento,
+            historico: historico,
+            chamados: chamados
+            });
+
+        } catch (erro) {
+            console.log("ERRO DE VERDADE:", erro);
+            return res.status(500).json({ erro: "Erro ao buscar histórico do equipamento" });
         }
-
-
-        const equipamento = equipamentos[0];
-
-
-    // Histórico do equipamento 
-    const [historico] = await db.query(
-      `SELECT 
-        h.id_historico_equipamento,
-        h.tp_acao,
-        h.ds_detalhes,
-        h.dt_criacao,
-        h.id_tecnico,
-        u.nm_usuario AS nm_tecnico
-       FROM tb_historico_equipamentos h
-       LEFT JOIN tb_usuarios u ON h.id_tecnico = u.id_usuario
-       WHERE h.id_equipamento = ?
-       ORDER BY h.dt_criacao DESC`,
-      [equipamento.id_equipamento]
-    );
-
-
-        // Chamados desse equipamento também
-        const [chamados] = await db.query(
-        'SELECT * FROM tb_chamados WHERE id_equipamento = ? ORDER BY dt_criacao DESC',
-        [equipamento.id_equipamento]
-        );
-
-
-        return res.json({
-        equipamento: equipamento,
-        historico: historico,
-        chamados: chamados
-        });
-
-
-    } catch (erro) {
-        console.log("ERRO DE VERDADE:", erro);
-        return res.status(500).json({ erro: "Erro ao buscar histórico do equipamento" });
-    }
     }
 }
 
-
-module.exports = {
-  listar,
-  buscarPorId,
-  cadastrar,
-  atualizar,
-  desativar,
-  buscarHistorico
-};
-
+module.exports = EquipamentoController;
