@@ -1,5 +1,5 @@
-const ChamadaView = require('.../views/ChamadaView');
-const EventoModel = require('.../models/EventoModel');
+const ChamadaView = require('../views/ChamadaView');
+const EventoModel = require('../models/EventoModel');
 
 class EventoController {
      static tratarErro(res, erro) {
