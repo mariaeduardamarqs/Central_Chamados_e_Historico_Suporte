@@ -64,6 +64,14 @@ class ChamadaModel {
         }
     }
 
+    static async buscarPorId(id_chamado) {
+    const [linhas] = await pool.execute(
+        "SELECT * FROM tb_chamados WHERE id_chamado = ?",
+        [id_chamado]
+    );
+    return linhas[0];
+}
+
     static async alterarPrioridade(id_chamado, id_tecnico, st_prioridade, ds_justificativa) {
         const conexao = await pool.getConnection();
 
@@ -120,7 +128,7 @@ class ChamadaModel {
     }
     static async criar(conexao, dadosChamado) {
         const sql = `INSERT INTO tb_chamados (ds_titulo, ds_descricao, st_situacao, st_prioridade, id_cliente, id_equipamento)
-        VALUES (?, ? 'aberto', 'normal', ?, ?)`;
+        VALUES (?, ?, 'Aberto', 'normal', ?, ?)`;
 
         let idEquipamento = null;
         if (dadosChamado.idEquipamento) {

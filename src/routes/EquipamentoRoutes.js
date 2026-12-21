@@ -12,7 +12,7 @@ function apenasTecnico(req, res, next) {
 
 router.get("/cliente/equipamentos", autenticar, autorizar("cliente"), EquipamentoController.listar);
 router.get("/cliente/equipamentos", autenticar, autorizar("cliente"), EquipamentoController.buscarPorId);
-router.post('/', autenticar, apenasTecnico, EquipamentoController.cadastrar);
+router.post("/", autenticar, autorizar("tecnico"), EquipamentoController.cadastrar);
 router.put('/:id', autenticar, apenasTecnico, EquipamentoController.atualizar);
 router.patch('/:id/desativar', autenticar, apenasTecnico, EquipamentoController.desativar);
 
