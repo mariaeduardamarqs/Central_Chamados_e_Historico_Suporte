@@ -110,6 +110,8 @@ static async assumir(req, res) {
             return res.status(400).json(ChamadaView.erro("Os campos devem ser preenchidos.", 400));
         }
 
+        let conexao;
+
         try {
             if (idEquipamento) {
                 const equipamento = await ChamadaModel.buscarEquipamentoPorId(db, idEquipamento);
@@ -126,30 +128,35 @@ static async assumir(req, res) {
                 }
             }
 
-            const novoChamadoId =await db.transacao(async function (conexao) {
-                
-                const idChamado = await ChamadaModel.criar(conexao, {
-                    titulo: titulo,
-                    descricao: descricao,
-                    idEquipamento: idEquipamento,
-                    idCliente: idCliente
-                });
+    conexao = await pool.getConnection();
+      await conexao.beginTransaction();
 
-                await EventoController.registrarEvento(conexao, {
-                    id_chamado: idChamado,
-                    id_autor: idCliente,
-                    tp_evento: 'abertura',
-                    st_visibilidade: 'publico',
-                    ds_registro: 'Chamado aberto pelo cliente',
-                    ds_valor_anterior: null,
-                    ds_valor_novo: 'aberto' 
-                });
-                return idChamado;
-            });
+      const idChamado = await ChamadoModel.criar(conexao, {
+        titulo: titulo,
+        descricao: descricao,
+        idEquipamento: idEquipamento,
+        idCliente: idCliente
+      });
 
-            return res.status(201).json(ChamadaView.sucesso(`Chamado aberto com sucesso. ${novoChamadoId}`, 201));
+      await EventoController.registrarEvento(conexao, {
+        id_chamado: idChamado,
+        id_autor: idCliente,
+        tp_evento: 'abertura',
+        st_visibilidade: 'publico',
+        ds_registro: 'Chamado aberto pelo cliente.',
+        ds_valor_anterior: null,
+        ds_valor_novo: 'aberto'
+      });
+
+      await conexao.commit();
+
+        return res.status(201).json(ChamadaView.sucesso(`Chamado aberto com sucesso. ${novoChamadoId}`, 201));
         } catch (erro) {
             return ChamadaController.tratarErro(res, erro);
+        } finally {
+            if (conexao) {
+                conexao.release();
+            }
         }
     }
 }
