@@ -131,7 +131,7 @@ static async assumir(req, res) {
     conexao = await pool.getConnection();
       await conexao.beginTransaction();
 
-      const idChamado = await ChamadoModel.criar(conexao, {
+      const idChamado = await ChamadaModel.criar(conexao, {
         titulo: titulo,
         descricao: descricao,
         idEquipamento: idEquipamento,
@@ -150,7 +150,7 @@ static async assumir(req, res) {
 
       await conexao.commit();
 
-        return res.status(201).json(ChamadaView.sucesso(`Chamado aberto com sucesso. ${novoChamadoId}`, 201));
+        return res.status(201).json(ChamadaView.sucesso(`Chamado aberto com sucesso.`, 201));
         } catch (erro) {
             return ChamadaController.tratarErro(res, erro);
         } finally {
