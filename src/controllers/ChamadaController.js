@@ -1,10 +1,15 @@
 const ChamadaView = require('../views/ChamadaView');
 const ChamadaModel = require('../models/ChamadaModel');
 const EventoController = require('./EventoController');
+const EquipamentoView = require('../views/EquipamentoView')
+const db = require('../config/db')
 
 class ChamadaController {
     // quem for fazer tratar erro coloca aqui
-
+    static tratarErro(res, erro){
+        console.error(erro);
+        return res.status(500).json(EquipamentoView.erro("Falha interna no servidor.", 500));
+    }
     // NOTA IMPORTANTE, AS DUAS FUNÇÕES ABAIXO ACABARAM SENDO FEITAS ERRONEAMENTE POIS NÃO ERA A MINHA FUNÇÃO, ENTÃO PEÇO QUE
     static async listar(req, res) {
         try {
