@@ -2,6 +2,7 @@ const ChamadaView = require('../views/ChamadaView');
 const ChamadaModel = require('../models/ChamadaModel');
 const EventoController = require('./EventoController');
 const EquipamentoView = require('../views/EquipamentoView')
+const EventoModel = require("../models/EventoModel");
 const db = require('../config/db')
 
 class ChamadaController {
@@ -128,7 +129,7 @@ static async assumir(req, res) {
                 }
             }
 
-    conexao = await pool.getConnection();
+      conexao = await db.getConnection();
       await conexao.beginTransaction();
 
       const idChamado = await ChamadaModel.criar(conexao, {
@@ -138,7 +139,7 @@ static async assumir(req, res) {
         idCliente: idCliente
       });
 
-      await EventoController.registrarEvento(conexao, {
+      await EventoModel.registrar(conexao, {
         id_chamado: idChamado,
         id_autor: idCliente,
         tp_evento: 'abertura',
