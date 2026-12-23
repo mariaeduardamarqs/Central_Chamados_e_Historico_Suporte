@@ -5,6 +5,14 @@ const pool = mysql.createPool({
 });
 
 const COLUNAS = "id_equipamento, cd_patrimonio, tp_equipamento, ds_equipamento, ds_localizacao, nm_fabricante, nm_modelo, nr_serie";
+const COLUNAS_EDITAVEIS = {
+    tipo: "tp_equipamento",
+    descricao: "ds_equipamento",
+    localizacao: "ds_localizacao",
+    fabricante: "nm_fabricante",
+    modelo: "nm_modelo",
+    numero_serie: "nr_serie"
+};
 
 class EquipamentoModel{
     static async listarEquipamentosDoCliente(id_cliente){
@@ -20,13 +28,22 @@ class EquipamentoModel{
     }
 
     static async buscarPorId(id) {
-        const [linhas] = await db.query('SELECT * FROM equipamentos WHERE id = ?', [id]);
+        const [linhas] = await db.query(
+            `SELECT id_equipamento, cd_patrimonio AS patrimonio,
+                    tp_equipamento AS tipo, ds_equipamento AS descricao,
+                    ds_localizacao AS localizacao, nm_fabricante AS fabricante,
+                    nm_modelo AS modelo, nr_serie AS numero_serie,
+                    id_cliente AS cliente_id, ic_ativo AS ativo
+             FROM tb_equipamentos
+             WHERE id_equipamento = ?`,
+            [id]
+        );
         return linhas[0];
     }
 
     static async clienteExiste(clienteId) {
         const [linhas] = await db.query(
-            "SELECT id FROM usuarios WHERE id = ? AND perfil = 'cliente'",
+            "SELECT id_usuario FROM tb_usuarios WHERE id_usuario = ? AND tp_perfil = 'cliente'",
             [clienteId]
         );
         return linhas.length > 0;
@@ -38,8 +55,9 @@ class EquipamentoModel{
             await conexao.beginTransaction();
 
             const [resultado] = await conexao.query(
-            `INSERT INTO equipamentos
-                (patrimonio, tipo, descricao, localizacao, fabricante, modelo, numero_serie, cliente_id)
+            `INSERT INTO tb_equipamentos
+                (cd_patrimonio, tp_equipamento, ds_equipamento, ds_localizacao,
+                 nm_fabricante, nm_modelo, nr_serie, id_cliente)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 dados.patrimonio, dados.tipo, dados.descricao, dados.localizacao, dados.fabricante,dados.modelo, dados.numero_serie, dados.cliente_id
@@ -49,8 +67,10 @@ class EquipamentoModel{
             const equipamentoId = resultado.insertId;
 
             await conexao.query(
-            'INSERT INTO equipamento_historico (equipamento_id, acao, usuario_id) VALUES (?, ?, ?)',
-            [equipamentoId, 'cadastro', usuarioId]
+            `INSERT INTO tb_historico_equipamentos
+                (id_equipamento, id_tecnico, tp_acao, ds_detalhes)
+             VALUES (?, ?, 'cadastro', ?)`,
+            [equipamentoId, usuarioId, `Cadastro do equipamento ${dados.patrimonio}.`]
             );
 
             await conexao.commit();
@@ -67,11 +87,20 @@ class EquipamentoModel{
         const conexao = await db.getConnection();
         try {
             await conexao.beginTransaction();
-            const parteSet = mudancas.map((m) => `${m.campo} = ?`).join(', ');
-            const valores = mudancas.map((m) => m.novo);
+            const mudancasMapeadas = mudancas.map((mudanca) => {
+                const coluna = COLUNAS_EDITAVEIS[mudanca.campo];
+                if (!coluna) {
+                    throw new Error(`Campo de equipamento não editável: ${mudanca.campo}`);
+                }
+                return { ...mudanca, coluna };
+            });
+            const parteSet = mudancasMapeadas.map((m) => `${m.coluna} = ?`).join(', ');
+            const valores = mudancasMapeadas.map((m) => m.novo);
 
             const [resultado] = await conexao.query(
-            `UPDATE equipamentos SET ${parteSet} WHERE id = ? AND ativo = 1`,
+            `UPDATE tb_equipamentos
+             SET ${parteSet}
+             WHERE id_equipamento = ? AND ic_ativo = 1`,
             [...valores, id]
             );
 
@@ -79,12 +108,12 @@ class EquipamentoModel{
             await conexao.rollback();
             return false;
             }
-            for (const m of mudancas) {
+            for (const m of mudancasMapeadas) {
             await conexao.query(
-                `INSERT INTO equipamento_historico
-                (equipamento_id, acao, campo, valor_anterior, valor_novo, usuario_id)
-                VALUES (?, ?, ?, ?, ?, ?)`,
-                [id, 'atualizacao', m.campo, m.anterior, m.novo, usuarioId]
+                `INSERT INTO tb_historico_equipamentos
+                (id_equipamento, id_tecnico, tp_acao, ds_detalhes)
+                VALUES (?, ?, 'atualizacao', ?)`,
+                [id, usuarioId, `Campo ${m.campo} atualizado.`]
             );
             }
 
@@ -104,7 +133,7 @@ class EquipamentoModel{
             await conexao.beginTransaction();
 
             const [resultado] = await conexao.query(
-            'UPDATE equipamentos SET ativo = 0 WHERE id = ? AND ativo = 1',
+            'UPDATE tb_equipamentos SET ic_ativo = 0 WHERE id_equipamento = ? AND ic_ativo = 1',
             [id]
             );
 
@@ -114,8 +143,10 @@ class EquipamentoModel{
             }
 
             await conexao.query(
-            'INSERT INTO equipamento_historico (equipamento_id, acao, usuario_id) VALUES (?, ?, ?)',
-            [id, 'desativacao', usuarioId]
+            `INSERT INTO tb_historico_equipamentos
+                (id_equipamento, id_tecnico, tp_acao, ds_detalhes)
+             VALUES (?, ?, 'desativacao', ?)`,
+            [id, usuarioId, 'Equipamento desativado pelo técnico.']
             );
 
             await conexao.commit();
