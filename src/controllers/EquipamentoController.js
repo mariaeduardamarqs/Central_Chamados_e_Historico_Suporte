@@ -1,5 +1,6 @@
 const EquipamentoView = require("../views/EquipamentoView");
 const EquipamentoModel = require("../models/EquipamentoModel");
+const db = require("../config/db");
 
 const OBRIGATORIOS = ['patrimonio', 'tipo', 'descricao', 'localizacao'];
 const OPCIONAIS = ['fabricante', 'modelo', 'numero_serie'];
@@ -72,7 +73,7 @@ class EquipamentoController {
             const dados = {};
 
             for (const campo of OBRIGATORIOS) {
-            const resultado = lerTexto(campo, req.body[campo], true);
+            const resultado = await EquipamentoController.lerTexto(campo, req.body[campo], true);
             if (resultado.erro) {
                 return res.status(400).json({ erro: resultado.erro });
             }
@@ -80,14 +81,14 @@ class EquipamentoController {
             }
 
             for (const campo of OPCIONAIS) {
-                const resultado = lerTexto(campo, req.body[campo], false);
+                const resultado = await EquipamentoController.lerTexto(campo, req.body[campo], false);
                 if (resultado.erro) {
                     return res.status(400).json({ erro: resultado.erro });
                 }
                 dados[campo] = resultado.valor;
             }
 
-            if (!idValido(req.body.cliente_id)) {
+            if (!(await EquipamentoController.idValido(req.body.cliente_id))) {
                 return res.status(400).json({ erro: 'O campo cliente_id é obrigatório e deve ser um número válido.' });
             }
             dados.cliente_id = Number(req.body.cliente_id);
@@ -97,7 +98,7 @@ class EquipamentoController {
                 return res.status(404).json({ erro: 'Cliente não encontrado.' });
             }
 
-            const novoId = await EquipamentoModel.cadastrar(dados, req.usuario.id);
+            const novoId = await EquipamentoModel.cadastrar(dados, req.usuario.id_usuario);
             const equipamento = await EquipamentoModel.buscarPorId(novoId);
 
             return res.status(201).json({ mensagem: 'Equipamento cadastrado com sucesso.', equipamento});
@@ -112,7 +113,7 @@ class EquipamentoController {
 
     static async atualizar(req, res) {
         try {
-            if (!idValido(req.params.id)) {
+            if (!(await EquipamentoController.idValido(req.params.id))) {
                 return res.status(400).json({ erro: 'Identificador inválido.' });
             }
             const id = Number(req.params.id);
@@ -139,7 +140,7 @@ class EquipamentoController {
                 }
 
                 const obrigatorio = OBRIGATORIOS.includes(campo);
-                const resultado = lerTexto(campo, req.body[campo], obrigatorio);
+                const resultado = await EquipamentoController.lerTexto(campo, req.body[campo], obrigatorio);
                 if (resultado.erro) {
                     return res.status(400).json({ erro: resultado.erro });
                 }
@@ -153,7 +154,7 @@ class EquipamentoController {
                 return res.status(200).json({ mensagem: 'Nenhuma alteração foi feita.', equipamento });
             }
 
-            const atualizou = await EquipamentoModel.atualizar(id, mudancas, req.usuario.id);
+            const atualizou = await EquipamentoModel.atualizar(id, mudancas, req.usuario.id_usuario);
             if (!atualizou) {
                 return res.status(409).json({ erro: 'Equipamento desativado não pode ser alterado.' });
             }
@@ -168,7 +169,7 @@ class EquipamentoController {
 
     static async desativar(req, res) {
         try {
-            if (!idValido(req.params.id)) {
+            if (!(await EquipamentoController.idValido(req.params.id))) {
                 return res.status(400).json({ erro: 'Identificador inválido.' });
             }
             const id = Number(req.params.id);
@@ -178,7 +179,7 @@ class EquipamentoController {
                 return res.status(404).json({ erro: 'Equipamento não encontrado.' });
             }
 
-            const desativou = await EquipamentoModel.desativar(id, req.usuario.id);
+            const desativou = await EquipamentoModel.desativar(id, req.usuario.id_usuario);
             if (!desativou) {
                 return res.status(409).json({ erro: 'Equipamento já está desativado.' });
             }
